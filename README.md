@@ -1,6 +1,9 @@
 # Admin Auth Service — shared admin sign-in for *.productbyronee.me
 
-> One admin account (`roneemedhi@gmail.com`) with full access and no payments
+🚀 **Live Production App:** [https://auth.productbyronee.me](https://auth.productbyronee.me)
+🌐 **Full Executive Portfolio:** [productbyronee.me](https://productbyronee.me)
+
+> One admin account (`the admin account`) with full access and no payments
 > across every app Ronee has built and will build (rule set 14 Dec 2026).
 
 **Status: built and tested locally only. Not deployed.** Deploy needs Ronee's
@@ -38,7 +41,7 @@ only a salted PBKDF2-SHA256 hash is stored in D1.
 | `GET /login` | Sign-in page; switches to first-time setup / change-password modes |
 | `GET /admin-check.js` | Embed snippet (public, no secrets) |
 | `GET /api/admin/status` | `{ setupRequired }` — drives the setup form |
-| `POST /api/admin/setup` | Creates the admin **once**, only for `roneemedhi@gmail.com`, password supplied in the request |
+| `POST /api/admin/setup` | Creates the admin **once**, only for `the admin account`, password supplied in the request |
 | `POST /api/admin/login` | Sign in; generic `401 Invalid email or password.` on any failure |
 | `POST /api/admin/logout` | Invalidates the session, clears the cookie |
 | `GET /api/admin/me` | `{ admin: true, email }` or `401 { admin: false }` |
@@ -108,7 +111,7 @@ login page + snippet served identically to `public/admin-check.js`.
    the custom domain. This creates one DNS record for `auth` only; existing
    subdomains, portfolio and billing are untouched. Cost ₹0 on free tiers.
 5. **Ronee sets the password herself**: open `https://auth.productbyronee.me/login`,
-   it shows first-time setup; enter `roneemedhi@gmail.com` and the password from
+   it shows first-time setup; enter `the admin account` and the password from
    her Secure Vault. Nobody else types or sees it.
 6. Verify: reload `/login` (now sign-in mode), sign in, visit any integrated
    app and check the "Admin ✓" badge + full unlock; sign out and confirm the
@@ -139,3 +142,13 @@ login page + snippet served identically to `public/admin-check.js`.
 - **Future apps**: include the snippet from day one and wire `admin-unlocked`
   to full access. Auto-built apps stay free with no Razorpay until Ronee
   instructs otherwise; the admin rule applies either way.
+
+## Repository Structure
+
+- Source code is organised in this repository (`src/` where applicable, otherwise the static site entry point).
+- `tests/` — smoke tests (`node tests/smoke.test.mjs`).
+- `.github/` — issue/pull-request templates, CODEOWNERS and CI workflow.
+
+## Contributing, Security and Changelog
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md). Never commit secrets, API keys or personal information; use `.env.example` placeholders only.
