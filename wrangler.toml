@@ -1,0 +1,17 @@
+# admin-auth-service — deploy target: https://auth.productbyronee.me
+# Fill in database_id after creating the D1 database (see README). No secrets
+# belong in this file: the admin password lives only in Ronee's Secure Vault
+# and, hashed, in D1.
+name = "admin-auth-service"
+main = "src/worker.js"
+compatibility_date = "2026-12-14"
+workers_dev = false
+
+routes = [
+  { pattern = "auth.productbyronee.me", custom_domain = true }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "admin-auth"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

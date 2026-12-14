@@ -1,0 +1,1 @@
+{"description":"Shared admin sign-in for *.productbyronee.me apps — one admin account, full access, no payments.","name":"admin-auth-service","private":true,"scripts":{"check":"node --check src/worker.js && node --check public/admin-check.js && node --check tests/run.mjs","test":"node tests/run.mjs"},"type":"module","version":"1.0.0"}
