@@ -416,6 +416,7 @@ const LOGIN_PAGE = `<!doctype html>
   <p id="msg" role="status"></p>
   <p><a href="#" id="toggle-change" style="color:#f5d67b;font-size:13px">Change password instead</a></p>
 </main>
+<footer class="rm-footer" style="padding:28px 16px 34px;text-align:center;font-size:.88rem;line-height:1.6;opacity:.85;border-top:1px solid rgba(127,127,127,.25);margin-top:48px">© Ronee Medhi · <a href="https://productbyronee.me/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:3px">productbyronee.me</a> · <a href="https://www.linkedin.com/in/roneemedhi/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:3px">LinkedIn</a></footer>
 <script>
 (function () {
   var mode = 'login'; // 'login' | 'setup' | 'change'
