@@ -390,7 +390,8 @@ const LOGIN_PAGE = `<!doctype html>
 <title>Admin sign-in</title>
 <style>
   body{font-family:system-ui,sans-serif;background:#10101a;color:#f2ead8;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}
-  main{background:#1a1a2a;border:1px solid #3a3450;border-radius:16px;padding:28px;max-width:380px;width:100%}
+  main{background:#1a1a2a;border:1px solid #3a3450;border-radius:16px;padding:28px;max-width:380px;width:100%;box-sizing:border-box}
+  html,body{overflow-x:clip} img{max-width:100%;height:auto} .rm-footer{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
   h1{font-size:20px;margin:0 0 6px} p{color:#b9b2a0;font-size:14px;margin:0 0 18px}
   label{display:block;font-size:13px;margin:14px 0 6px}
   input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #3a3450;background:#10101a;color:#fff;font-size:15px}
