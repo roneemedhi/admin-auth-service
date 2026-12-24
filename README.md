@@ -1,6 +1,6 @@
 # Admin Auth Service — shared admin sign-in for *.productbyronee.me
 
-🚀 **Live Production App:** [https://auth.productbyronee.me](https://auth.productbyronee.me)
+🚀 **Live Interactive Demo:** [Launch App](https://auth.productbyronee.me)  
 🌐 **Full Executive Portfolio:** [productbyronee.me](https://productbyronee.me)
 
 > One admin account (`the admin account`) with full access and no payments
