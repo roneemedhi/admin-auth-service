@@ -7,6 +7,8 @@ Shared admin sign-in for productbyronee.me apps, so the site owner signs in once
 
 ![Admin Auth Service sign-in page](docs/preview-desktop.jpg)
 
+![Phone preview](docs/preview-phone.jpg)
+
 ## Overview
 
 Shared admin sign-in for productbyronee.me apps, so the site owner signs in once and every app can detect the admin session.
