@@ -1,0 +1,10 @@
+import assert from "node:assert";
+import { readFileSync } from "node:fs";
+const worker = readFileSync("src/worker.js","utf8");
+assert.ok(worker.includes('src="/theme.js"'),"external pre-paint theme");
+assert.ok(worker.includes('href="/login.css"') && worker.includes('src="/login.js"'),"external login assets");
+const csp=(worker.match(/const LOGIN_CSP = "([^"]+)"/)||[])[1]||"";
+assert.ok(csp.includes("script-src 'self'") && !csp.includes("unsafe-inline"),"CSP external only, no unsafe-inline");
+assert.ok(worker.includes("aria-pressed"),"theme toggle aria");
+assert.ok(worker.includes("prefers-color-scheme: dark"),"system theme respected");
+console.log("admin-auth-service csp/theme audit tests passed");

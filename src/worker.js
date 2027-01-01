@@ -381,6 +381,14 @@ async function handleChangePassword(request, db) {
 
 /* -------------------------------------------------------------------- page */
 
+
+/* Login page assets, served by the worker so the page CSP needs no
+   unsafe-inline script or style. Presentation only, no auth logic. */
+const THEME_JS = "// Pre-paint theme: saved choice wins, else prefers-color-scheme. External\n// file only, so it runs under script-src 'self' with no unsafe-inline.\n(function () {\n  var theme = null;\n  try { theme = window.localStorage.getItem('admin-auth-service-theme'); } catch (e) { theme = null; }\n  if (theme !== 'light' && theme !== 'dark') {\n    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';\n  }\n  document.documentElement.dataset.theme = theme;\n  document.documentElement.style.colorScheme = theme;\n})();\n";
+const LOGIN_CSS = "  body{font-family:system-ui,sans-serif;background:#10101a;color:#f2ead8;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}\n  main{background:#1a1a2a;border:1px solid #3a3450;border-radius:16px;padding:28px;max-width:380px;width:100%;box-sizing:border-box}\n  html,body{overflow-x:clip} img{max-width:100%;height:auto} .rm-footer{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}\n  h1{font-size:20px;margin:0 0 6px} p{color:#b9b2a0;font-size:14px;margin:0 0 18px}\n  label{display:block;font-size:13px;margin:14px 0 6px}\n  input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #3a3450;background:#10101a;color:#fff;font-size:15px}\n  button{width:100%;margin-top:20px;padding:12px;border:0;border-radius:10px;background:#f5d67b;color:#191408;font-weight:700;font-size:15px;cursor:pointer;min-height:44px}\n  #msg{min-height:20px;font-size:14px;margin-top:14px} .err{color:#ff9c9c} .ok{color:#9fe8b1}\nbody{flex-direction:column}\n.rm-footer{padding:28px 16px 34px;text-align:center;font-size:.88rem;line-height:1.6;border-top:1px solid rgba(127,127,127,.35);margin-top:48px;color:#b9b2a0}\n.rm-footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}\n.toggle-link{color:#f5d67b;font-size:13px}\n.theme-row{display:flex;justify-content:flex-end;margin-bottom:12px}\n.theme-toggle{min-height:44px;width:auto;margin-top:0;padding:10px 16px;background:transparent;color:#f5d67b;border:1px solid #3a3450}\ninput{min-height:44px}\n[data-theme=\"light\"] body{background:#f7f0dd;color:#241a08}\n[data-theme=\"light\"] main{background:#fffaf0;border-color:#d8c9a3}\n[data-theme=\"light\"] p{color:#5c4a24}\n[data-theme=\"light\"] input{background:#fff;color:#241a08;border-color:#b8a678}\n[data-theme=\"light\"] button{background:#8a4b12;color:#fff7ed}\n[data-theme=\"light\"] .theme-toggle{background:transparent;color:#8a4b12;border-color:#b8a678}\n[data-theme=\"light\"] .toggle-link{color:#8a4b12}\n[data-theme=\"light\"] .err{color:#b91c1c}\n[data-theme=\"light\"] .ok{color:#166534}\n[data-theme=\"light\"] .rm-footer{color:#5c4a24}\n@media(max-width:380px){main{padding:20px}}\n@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}\n";
+const LOGIN_JS = "(function () {\n  var mode = 'login'; // 'login' | 'setup' | 'change'\n  var msg = document.getElementById('msg');\n  var title = document.getElementById('title');\n  var sub = document.getElementById('sub');\n  var submit = document.getElementById('submit');\n  function safeNext() {\n    var next = new URLSearchParams(location.search).get('next');\n    try {\n      var u = new URL(next);\n      if (u.protocol === 'https:' && (u.hostname === 'productbyronee.me' || /^[a-z0-9-]+\\\\.productbyronee\\\\.me$/.test(u.hostname))) return u.href;\n    } catch (e) {}\n    return 'https://productbyronee.me';\n  }\n  function setMode(m) {\n    mode = m;\n    document.getElementById('newpw-wrap').hidden = m !== 'change';\n    document.getElementById('password').autocomplete = m === 'login' ? 'current-password' : 'new-password';\n    title.textContent = m === 'setup' ? 'Set up admin account' : m === 'change' ? 'Change admin password' : 'Admin sign-in';\n    sub.textContent = m === 'setup'\n      ? 'First-time setup. Use the admin email and the password from your Secure Vault.'\n      : m === 'change' ? 'Sign-in required. All other sessions will be signed out.'\n      : 'Full access to every productbyronee.me app, no payments.';\n    submit.textContent = m === 'setup' ? 'Create admin account' : m === 'change' ? 'Change password' : 'Sign in';\n  }\n  fetch('/api/admin/status').then(function (r) { return r.json(); }).then(function (d) {\n    if (d.setupRequired) setMode('setup');\n  }).catch(function () {});\n  document.getElementById('toggle-change').addEventListener('click', function (e) {\n    e.preventDefault();\n    setMode(mode === 'change' ? 'login' : 'change');\n  });\n  document.getElementById('form').addEventListener('submit', function (e) {\n    e.preventDefault();\n    msg.textContent = ''; msg.className = '';\n    var email = document.getElementById('email').value;\n    var password = document.getElementById('password').value;\n    var path, payload;\n    if (mode === 'setup') { path = '/api/admin/setup'; payload = { email: email, password: password }; }\n    else if (mode === 'change') {\n      path = '/api/admin/change-password';\n      payload = { currentPassword: password, newPassword: document.getElementById('newpassword').value };\n    } else { path = '/api/admin/login'; payload = { email: email, password: password }; }\n    submit.disabled = true;\n    fetch(path, {\n      method: 'POST', credentials: 'include',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(payload)\n    }).then(function (r) {\n      return r.json().then(function (d) { return { ok: r.ok, data: d }; });\n    }).then(function (res) {\n      submit.disabled = false;\n      if (res.ok) {\n        msg.className = 'ok';\n        msg.textContent = mode === 'change' ? 'Password changed.' : 'Signed in as admin. Redirecting\u2026';\n        if (mode !== 'change') setTimeout(function () { location.href = safeNext(); }, 600);\n      } else {\n        msg.className = 'err';\n        msg.textContent = (res.data && res.data.error) || 'Something went wrong.';\n      }\n    }).catch(function () {\n      submit.disabled = false;\n      msg.className = 'err'; msg.textContent = 'Network error. Try again.';\n    });\n  });\n})();\n\n// Theme toggle: flips data-theme, persists the choice, keeps aria-pressed honest.\n(function () {\n  var btn = document.getElementById('themeToggle');\n  if (!btn) return;\n  var KEY = 'admin-auth-service-theme';\n  function sync() {\n    var dark = document.documentElement.dataset.theme === 'dark';\n    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');\n    btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');\n    btn.textContent = dark ? 'Light theme' : 'Dark theme';\n  }\n  btn.addEventListener('click', function () {\n    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';\n    document.documentElement.dataset.theme = next;\n    document.documentElement.style.colorScheme = next;\n    try { window.localStorage.setItem(KEY, next); } catch (e) {}\n    sync();\n  });\n  sync();\n})();\n";
+const LOGIN_CSP = "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
 const LOGIN_PAGE = `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -388,19 +396,12 @@ const LOGIN_PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Admin sign-in</title>
-<style>
-  body{font-family:system-ui,sans-serif;background:#10101a;color:#f2ead8;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}
-  main{background:#1a1a2a;border:1px solid #3a3450;border-radius:16px;padding:28px;max-width:380px;width:100%;box-sizing:border-box}
-  html,body{overflow-x:clip} img{max-width:100%;height:auto} .rm-footer{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
-  h1{font-size:20px;margin:0 0 6px} p{color:#b9b2a0;font-size:14px;margin:0 0 18px}
-  label{display:block;font-size:13px;margin:14px 0 6px}
-  input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #3a3450;background:#10101a;color:#fff;font-size:15px}
-  button{width:100%;margin-top:20px;padding:12px;border:0;border-radius:10px;background:#f5d67b;color:#191408;font-weight:700;font-size:15px;cursor:pointer;min-height:44px}
-  #msg{min-height:20px;font-size:14px;margin-top:14px} .err{color:#ff9c9c} .ok{color:#9fe8b1}
-</style>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/login.css">
 </head>
 <body>
 <main>
+  <div class="theme-row"><button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Light theme</button></div>
   <h1 id="title">Admin sign-in</h1>
   <p id="sub">Full access to every productbyronee.me app, no payments.</p>
   <form id="form" autocomplete="on">
@@ -415,77 +416,10 @@ const LOGIN_PAGE = `<!doctype html>
     <button id="submit" type="submit">Sign in</button>
   </form>
   <p id="msg" role="status"></p>
-  <p><a href="#" id="toggle-change" style="color:#f5d67b;font-size:13px">Change password instead</a></p>
+  <p><a href="#" id="toggle-change" class="toggle-link">Change password instead</a></p>
 </main>
-<footer class="rm-footer" style="padding:28px 16px 34px;text-align:center;font-size:.88rem;line-height:1.6;opacity:.85;border-top:1px solid rgba(127,127,127,.25);margin-top:48px">© Ronee Medhi · <a href="https://productbyronee.me/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:3px">productbyronee.me</a> · <a href="https://www.linkedin.com/in/roneemedhi/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:3px">LinkedIn</a></footer>
-<script>
-(function () {
-  var mode = 'login'; // 'login' | 'setup' | 'change'
-  var msg = document.getElementById('msg');
-  var title = document.getElementById('title');
-  var sub = document.getElementById('sub');
-  var submit = document.getElementById('submit');
-  function safeNext() {
-    var next = new URLSearchParams(location.search).get('next');
-    try {
-      var u = new URL(next);
-      if (u.protocol === 'https:' && (u.hostname === 'productbyronee.me' || /^[a-z0-9-]+\\.productbyronee\\.me$/.test(u.hostname))) return u.href;
-    } catch (e) {}
-    return 'https://productbyronee.me';
-  }
-  function setMode(m) {
-    mode = m;
-    document.getElementById('newpw-wrap').hidden = m !== 'change';
-    document.getElementById('password').autocomplete = m === 'login' ? 'current-password' : 'new-password';
-    title.textContent = m === 'setup' ? 'Set up admin account' : m === 'change' ? 'Change admin password' : 'Admin sign-in';
-    sub.textContent = m === 'setup'
-      ? 'First-time setup. Use the admin email and the password from your Secure Vault.'
-      : m === 'change' ? 'Sign-in required. All other sessions will be signed out.'
-      : 'Full access to every productbyronee.me app, no payments.';
-    submit.textContent = m === 'setup' ? 'Create admin account' : m === 'change' ? 'Change password' : 'Sign in';
-  }
-  fetch('/api/admin/status').then(function (r) { return r.json(); }).then(function (d) {
-    if (d.setupRequired) setMode('setup');
-  }).catch(function () {});
-  document.getElementById('toggle-change').addEventListener('click', function (e) {
-    e.preventDefault();
-    setMode(mode === 'change' ? 'login' : 'change');
-  });
-  document.getElementById('form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    msg.textContent = ''; msg.className = '';
-    var email = document.getElementById('email').value;
-    var password = document.getElementById('password').value;
-    var path, payload;
-    if (mode === 'setup') { path = '/api/admin/setup'; payload = { email: email, password: password }; }
-    else if (mode === 'change') {
-      path = '/api/admin/change-password';
-      payload = { currentPassword: password, newPassword: document.getElementById('newpassword').value };
-    } else { path = '/api/admin/login'; payload = { email: email, password: password }; }
-    submit.disabled = true;
-    fetch(path, {
-      method: 'POST', credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (r) {
-      return r.json().then(function (d) { return { ok: r.ok, data: d }; });
-    }).then(function (res) {
-      submit.disabled = false;
-      if (res.ok) {
-        msg.className = 'ok';
-        msg.textContent = mode === 'change' ? 'Password changed.' : 'Signed in as admin. Redirecting…';
-        if (mode !== 'change') setTimeout(function () { location.href = safeNext(); }, 600);
-      } else {
-        msg.className = 'err';
-        msg.textContent = (res.data && res.data.error) || 'Something went wrong.';
-      }
-    }).catch(function () {
-      submit.disabled = false;
-      msg.className = 'err'; msg.textContent = 'Network error. Try again.';
-    });
-  });
-})();
-</script>
+<footer class="rm-footer">© Ronee Medhi · <a href="https://productbyronee.me/" target="_blank" rel="noopener noreferrer">productbyronee.me</a> · <a href="https://www.linkedin.com/in/roneemedhi/" target="_blank" rel="noopener noreferrer">LinkedIn</a></footer>
+<script src="/login.js" defer></script>
 </body>
 </html>`;
 
@@ -519,7 +453,24 @@ export default {
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
           'Referrer-Policy': 'no-referrer',
-          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'",
+          'Content-Security-Policy': LOGIN_CSP,
+        },
+      });
+    }
+
+
+    if (pathname === '/theme.js' || pathname === '/login.css' || pathname === '/login.js') {
+      if (request.method !== 'GET') return json(request, 405, { error: 'Method not allowed.' });
+      const asset = pathname === '/theme.js' ? [THEME_JS, 'application/javascript; charset=utf-8']
+        : pathname === '/login.css' ? [LOGIN_CSS, 'text/css; charset=utf-8']
+        : [LOGIN_JS, 'application/javascript; charset=utf-8'];
+      return new Response(asset[0], {
+        headers: {
+          'Content-Type': asset[1],
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer',
+          'Content-Security-Policy': LOGIN_CSP,
         },
       });
     }
